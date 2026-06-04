@@ -76,6 +76,8 @@ run_test "$TEST_DIR/political-examples/savedemocracy-costco.eml"         "reject
 run_test "$TEST_DIR/political-examples/talarico-five-dollars.eml"        "reject" "Talarico"
 run_test "$TEST_DIR/political-examples/grahamplatner-bernie.eml"         "reject" "Graham Platner"
 run_test "$TEST_DIR/political-examples/teamwarner-donation.eml"          "reject" "Team Warner"
+run_test "$TEST_DIR/political-examples/shaheen-durham-event.eml"         "reject" "Stefany Shaheen"
+run_test "$TEST_DIR/political-examples/beriont-signs.eml"                "reject" "Carleigh Beriont"
 
 TOTAL=$((PASS+FAIL))
 echo ""

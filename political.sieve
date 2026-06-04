@@ -56,6 +56,8 @@ if anyof(
     # Example manually added domains, for mail that slips through the cracks
     address :domain "from" "tinaforminnesota.com",
     address :domain "from" "sarahkleehoodny.com",
+    address :domain "from" "stefanyshaheen.com",
+    address :domain "from" "mail.carleighberiont.com",
     envelope :domain "from" "bounce.e.savethevoteamerica.org",
 
     # --- Office-Specific Domains ---
