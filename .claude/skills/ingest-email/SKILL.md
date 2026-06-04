@@ -121,7 +121,38 @@ run_test "$TEST_DIR/political-examples/lastname-keyword.eml"  "reject" "Display 
 
 Use `"reject"` for Tier 1 rules, `"junk"` for Tier 2 rules.
 
-## Step 6 — Verify
+## Step 6 — Version the filter
+
+After adding rules, bump the version in two places:
+
+**`political.sieve` header** — increment the minor version and update the date:
+```
+# Version: X.Y        ← bump minor (e.g. 2.3 → 2.4)
+# Last Updated: YYYY-MM-DD   ← today's date
+```
+
+Add a new changes entry above the existing ones:
+```
+# Changes from vX.Y-1:
+# - Added manually-specified candidate domain: example.com
+```
+
+**`CHANGELOG.md`** — add a new entry under `[Unreleased]`:
+```markdown
+## [X.Y.0] - YYYY-MM-DD
+
+### Added
+- Manually-specified candidate domain: `example.com` (sender name / context)
+- Test fixture: `test/political-examples/lastname-keyword.eml`
+```
+
+Update the comparison links at the bottom:
+```
+[Unreleased]: https://github.com/bencouture/bens-political-spam-sieve/compare/vX.Y.0...HEAD
+[X.Y.0]: https://github.com/bencouture/bens-political-spam-sieve/compare/vX.Y-1.0...vX.Y.0
+```
+
+## Step 7 — Verify
 
 ```bash
 make test
@@ -130,7 +161,7 @@ make test
 All tests must pass. If a test fails showing `expected reject, got none`, the rule didn't match —
 re-check the header the rule targets against what's actually in the test fixture.
 
-## Step 7 — Delete the original from project root
+## Step 8 — Delete the original from project root
 
 ```bash
 rm "Original Email Filename.eml"

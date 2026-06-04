@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-06-03
+
+### Added
+- Manually-specified candidate domains: `stefanyshaheen.com`, `mail.carleighberiont.com`
+- Test fixtures for Stefany Shaheen and Carleigh Beriont campaign emails
+- `/ingest-email` skill with `analyze.sh` driver for ingesting new missed emails and updating the filter
+
 ## [2.2.0] - 2026-05-21
 
 ### Added
@@ -31,7 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Separated into reject vs fileinto actions
 - Moved election year patterns to Tier 2
 
-[Unreleased]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/bencouture/bens-political-spam-sieve/releases/tag/v2.0.0

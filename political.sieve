@@ -3,8 +3,8 @@ require ["reject", "envelope", "fileinto", "imap4flags"];
 # ==============================================================================
 # The Definitive Political Email Sieve Filter
 #
-# Version: 2.1
-# Last Updated: 2026-05-21
+# Version: 2.3
+# Last Updated: 2026-06-03
 #
 # Purpose:
 # This filter provides a comprehensive, multi-layered defense against unsolicited
@@ -16,7 +16,10 @@ require ["reject", "envelope", "fileinto", "imap4flags"];
 #   1. Tier 1: High Confidence - Immediate reject for known political platforms
 #   2. Tier 2: Medium Confidence - File to "junk" folder for review
 #
-# Changes from v2.0:
+# Changes from v2.2:
+# - Added manually-specified candidate domains: stefanyshaheen.com, mail.carleighberiont.com
+#
+# Changes from v2.1:
 # - Added @ prefix to political campaign language patterns for better specificity
 #
 # Changes from v1.0:
