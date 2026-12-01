@@ -21,7 +21,7 @@ set "matched_tier" "0";
 # Methodology:
 # The filter operates in three tiers:
 #   1. Tier 1: High Confidence - known political platforms and domains
-#   2. Tier 2: Medium Confidence - shared platforms and political patterns
+#   2. Tier 2: Medium Confidence - political sender patterns
 #   3. Tier 3: Aggressive Patterns - broader sender domain patterns
 # Matching tiers are rejected or filed to spam according to reject_level.
 # ==============================================================================
@@ -37,12 +37,6 @@ if anyof(
     # Targets the known infrastructure of political email service providers (ESPs).
 
     # Platforms identified via `List-Unsubscribe` or `Return-Path` (envelope)
-    # NOTE: NationBuilder, Maropost, Blue State Digital, EveryAction, and Anedot
-    # moved to Tier 1b below - those are generic multi-tenant ESPs never named
-    # as intentional targets of this filter, and they also carry non-political
-    # mail (see Political-Junk false positives, e.g. Tractor Supply/Epsilon).
-    # Action Network and ActionKit stay here: they're explicitly-named target
-    # platforms for this project (see README), not incidental additions.
     envelope :domain "from" "bounce.myngp.com",
     envelope :domain "from" "inbound-parse.actionnetwork.org",
     header :matches "list-unsubscribe" "*actionkit.com*",
@@ -76,6 +70,12 @@ if anyof(
     address :matches "from" "*nrcc.org",               # National Republican Congressional Committee
     address :matches "from" "*nrsc.org",               # National Republican Senatorial Committee
 
+    # --- Democratic and Republican Party Domains ---
+    address :domain :matches "from" "*democrats.org",
+    address :domain :matches "from" "*democrats.com",
+    address :domain :matches "from" "*republicans.org",
+    address :domain :matches "from" "*republicans.com",
+
     # --- Top-Tier PAC/Committee Naming Conventions ---
     address :matches "from" "*victoryfund.com",
     address :matches "from" "*victoryfund.org",
@@ -92,30 +92,6 @@ if anyof(
 
 ) {
     set "matched_tier" "1";
-}
-
-# ==============================================================================
-# Tier 1b: Generic Multi-Tenant ESP Fingerprints
-# NationBuilder, Maropost, Blue State Digital, EveryAction, and Anedot are
-# general-purpose platforms (also used by nonprofits, churches, retailers - see
-# the Tractor Supply/Epsilon false positive this filter caught). Header matches
-# are treated as medium confidence, equivalent to Tier 2.
-# ==============================================================================
-
-elsif allof(
-    string :value "ge" :comparator "i;ascii-numeric" "${enforcement_level}" "2",
-    anyof(
-        header :matches "list-unsubscribe" "*anedot.com*",
-        header :matches "list-unsubscribe" "*bsd.net*",
-        header :matches "list-unsubscribe" "*everyaction.net*",
-        header :matches "list-unsubscribe" "*everyaction.com*",
-        header :matches "list-unsubscribe" "*nationbuilder.com*",
-        header :contains "X-Rpcampaign"           "",
-        header :contains "X-NationBuilder-Sub-Id" "",
-        header :contains "X-Maropost-Campaign-Id" ""
-    )
-) {
-    set "matched_tier" "2";
 }
 
 # ==============================================================================

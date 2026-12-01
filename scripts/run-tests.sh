@@ -26,7 +26,12 @@ run_test() {
     local safecopy out result
     safecopy=$(mktemp /tmp/sieve-email-XXXXXX.eml)
     cp "$file" "$safecopy"
-    out=$(sieve-test "$TMPFILE" "$safecopy" 2>/dev/null) || true
+    if ! out=$(sieve-test "$TMPFILE" "$safecopy" 2>&1); then
+        rm -f "$safecopy"
+        FAIL=$((FAIL+1))
+        ERRORS+=("  ❌ $label (sieve-test failed: $out)")
+        return
+    fi
     rm -f "$safecopy"
     if echo "$out" | grep -q "reject message"; then
         result="reject"
@@ -48,12 +53,34 @@ run_test "$TEST_DIR/pattern-matching/platform-fingerprints/ngpvan-email.eml"    
 run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "none"   "Default disables shared-platform matches"
 run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "none"   "Default disables aggressive matches"
 
+echo "==> Party domain tests"
+party_email=$(mktemp /tmp/sieve-party-XXXXXX.eml)
+for party_domain in dallasdemocrats.org democrats.com countyrepublicans.org republicans.com; do
+    printf 'From: info@%s\nTo: recipient@example.org\nSubject: Update\n\nUpdate.\n' "$party_domain" > "$party_email"
+    run_test "$party_email" "reject" "Party domain $party_domain"
+done
+printf 'From: democrats.org@example.org\nTo: recipient@example.org\nSubject: Update\n\nUpdate.\n' > "$party_email"
+run_test "$party_email" "none" "Party pattern does not match the local part"
+rm -f "$party_email"
+
 sed -i 's/set "enforcement_level" "[0-9]*";/set "enforcement_level" "3";/' "$TMPFILE"
+echo "==> Shared platform false-positive tests"
+shared_email=$(mktemp /tmp/sieve-shared-XXXXXX.eml)
+for shared_domain in anedot.com bsd.net everyaction.net everyaction.com nationbuilder.com; do
+    printf 'From: sender@example.org\nTo: recipient@example.org\nList-Unsubscribe: <https://%s/unsubscribe>\n\nUpdate.\n' "$shared_domain" > "$shared_email"
+    run_test "$shared_email" "none" "Shared platform $shared_domain alone"
+done
+for shared_header in X-Rpcampaign X-NationBuilder-Sub-Id X-Maropost-Campaign-Id; do
+    printf 'From: sender@example.org\nTo: recipient@example.org\n%s: 123\n\nUpdate.\n' "$shared_header" > "$shared_email"
+    run_test "$shared_email" "none" "Shared header $shared_header alone"
+done
+rm -f "$shared_email"
+
 echo "==> Pattern matching tests"
 run_test "$TEST_DIR/pattern-matching/platform-fingerprints/ngpvan-email.eml"        "reject" "NGP VAN platform fingerprint"
 run_test "$TEST_DIR/pattern-matching/platform-fingerprints/myngp-email.eml"         "reject" "Legacy NGP VAN unsubscribe"
 run_test "$TEST_DIR/pattern-matching/platform-fingerprints/salsalabs-email.eml"     "reject" "Salsa Labs unsubscribe"
-run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml"   "spam"   "EveryAction unsubscribe with political disclaimer"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml"   "none"   "EveryAction alone is not a political match"
 run_test "$TEST_DIR/pattern-matching/platform-fingerprints/actionnetwork-email.eml" "reject" "Action Network platform fingerprint"
 run_test "$TEST_DIR/pattern-matching/domain-patterns/office-domains.eml"            "reject" "Office domain pattern"
 run_test "$TEST_DIR/pattern-matching/domain-patterns/party-committees.eml"          "reject" "Party committee domain pattern"
@@ -96,7 +123,7 @@ run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"      
 run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "none"   "Level 1 disables Tier 3"
 
 sed -i 's/set "enforcement_level" "[0-9]*";/set "enforcement_level" "2";/' "$TMPFILE"
-run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "spam" "Level 2 enables shared-platform matches"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "none" "Level 2 ignores shared-platform matches"
 run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"       "spam" "Level 2 enables Tier 2"
 run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "none" "Level 2 disables Tier 3"
 
@@ -108,14 +135,14 @@ run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive-priority.eml"
 echo "==> Reject level tests"
 sed -i 's/set "reject_level" "[0-9]*";/set "reject_level" "0";/' "$TMPFILE"
 run_test "$TEST_DIR/pattern-matching/platform-fingerprints/ngpvan-email.eml"      "spam" "Reject level 0 files Tier 1"
-run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "spam" "Reject level 0 files shared platforms"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "none" "Reject level 0 ignores shared platforms"
 run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"       "spam" "Reject level 0 files Tier 2"
 run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "spam" "Reject level 0 files Tier 3"
 run_test "$TEST_DIR/false-positives/business-support.eml"                         "none" "Reject level 0 leaves nonmatches alone"
 
 sed -i 's/set "reject_level" "[0-9]*";/set "reject_level" "2";/' "$TMPFILE"
 run_test "$TEST_DIR/pattern-matching/platform-fingerprints/ngpvan-email.eml"      "reject" "Reject level 2 rejects Tier 1"
-run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "reject" "Reject level 2 rejects shared platforms"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "none"   "Reject level 2 ignores shared platforms"
 run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"       "reject" "Reject level 2 rejects Tier 2"
 run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "spam"   "Reject level 2 files Tier 3"
 

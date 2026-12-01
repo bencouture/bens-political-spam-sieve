@@ -7,14 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Match sender domains ending in `democrats.org`, `democrats.com`,
+  `republicans.org`, or `republicans.com` at Tier 1.
+
+### Changed
+- Removed shared-platform header and unsubscribe-domain matches, which can
+  identify nonpolitical messages, including donation receipts.
+
 ## [2.4.0] - 2026-12-01
 
 ### Changed
 - Moved NationBuilder, Maropost, Blue State Digital, EveryAction, and Anedot
   fingerprints out of Tier 1's unconditional reject - these are generic
   multi-tenant ESPs (not exclusively political, unlike Action Network/ActionKit
-  which stay in Tier 1) and were producing false positives, e.g. Tractor Supply
-  order-pickup emails riding Epsilon/X-Rpcampaign. When enabled at level 2,
+  which stay in Tier 1) and were producing false positives. When enabled at level 2,
   Tier 1b files matches from these platforms to spam by default.
 - Added `myngp.com` and `salsalabs.com` unsubscribe matches to Tier 1 and
   `everyaction.com` to Tier 1b.
