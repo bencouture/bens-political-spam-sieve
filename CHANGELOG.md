@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-01
+
+### Changed
+- Moved NationBuilder, Maropost, Blue State Digital, EveryAction, and Anedot
+  fingerprints out of Tier 1's unconditional reject - these are generic
+  multi-tenant ESPs (not exclusively political, unlike Action Network/ActionKit
+  which stay in Tier 1) and were producing false positives, e.g. Tractor Supply
+  order-pickup emails riding Epsilon/X-Rpcampaign. When enabled at level 2,
+  Tier 1b files matches from these platforms to spam by default.
+- Added `myngp.com` and `salsalabs.com` unsubscribe matches to Tier 1 and
+  `everyaction.com` to Tier 1b.
+- Added an enforcement-level setting, defaulting to 1. Level 2 also enables
+  medium-confidence rules; level 3 enables aggressive sender patterns.
+- Added a separate reject level: 0 files every match to spam, while levels 1
+  through 3 reject matches through that tier. The default of 1 preserves the
+  existing rejection threshold.
+- Changed the filing destination to Proton Mail's `spam` folder.
+- Removed message body inspection and its unsupported Sieve extension for
+  Proton Mail compatibility.
+
+### Fixed
+- Confirmed sieve cannot combine `fileinto`/`redirect` with `reject` in the same
+  rule (RFC 5429 action-conflict enforcement in Pigeonhole) - doing so silently
+  fails the whole script and falls back to implicit keep, delivering the
+  "spam" straight to the inbox. No archive-before-reject is implemented.
+
 ## [2.3.0] - 2026-06-03
 
 ### Added
@@ -38,7 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Separated into reject vs fileinto actions
 - Moved election year patterns to Tier 2
 
-[Unreleased]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/bencouture/bens-political-spam-sieve/compare/v2.0.0...v2.1.0

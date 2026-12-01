@@ -30,8 +30,8 @@ run_test() {
     rm -f "$safecopy"
     if echo "$out" | grep -q "reject message"; then
         result="reject"
-    elif echo "$out" | grep -q "store message in folder: junk"; then
-        result="junk"
+    elif echo "$out" | grep -q "store message in folder: spam"; then
+        result="spam"
     else
         result="none"
     fi
@@ -43,13 +43,22 @@ run_test() {
     fi
 }
 
+echo "==> Default settings tests"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/ngpvan-email.eml"      "reject" "Default rejects high-confidence matches"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "none"   "Default disables shared-platform matches"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "none"   "Default disables aggressive matches"
+
+sed -i 's/set "enforcement_level" "[0-9]*";/set "enforcement_level" "3";/' "$TMPFILE"
 echo "==> Pattern matching tests"
 run_test "$TEST_DIR/pattern-matching/platform-fingerprints/ngpvan-email.eml"        "reject" "NGP VAN platform fingerprint"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/myngp-email.eml"         "reject" "Legacy NGP VAN unsubscribe"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/salsalabs-email.eml"     "reject" "Salsa Labs unsubscribe"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml"   "spam"   "EveryAction unsubscribe with political disclaimer"
 run_test "$TEST_DIR/pattern-matching/platform-fingerprints/actionnetwork-email.eml" "reject" "Action Network platform fingerprint"
 run_test "$TEST_DIR/pattern-matching/domain-patterns/office-domains.eml"            "reject" "Office domain pattern"
 run_test "$TEST_DIR/pattern-matching/domain-patterns/party-committees.eml"          "reject" "Party committee domain pattern"
-run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"          "junk"   "Election year pattern"
-run_test "$TEST_DIR/pattern-matching/heuristic-patterns/campaign-language.eml"      "junk"   "Campaign language pattern"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"          "spam"   "Election year pattern"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/campaign-language.eml"      "spam"   "Campaign language pattern"
 
 echo "==> False positive tests"
 run_test "$TEST_DIR/false-positives/business-support.eml"   "none" "Business support email"
@@ -59,8 +68,8 @@ run_test "$TEST_DIR/false-positives/financial-statement.eml" "none" "Financial s
 echo "==> Political example tests"
 run_test "$TEST_DIR/political-examples/ngpvan-platform.eml"              "reject" "NGP VAN platform"
 run_test "$TEST_DIR/political-examples/campaign-domain.eml"              "reject" "Campaign domain"
-run_test "$TEST_DIR/political-examples/actionfund-pattern.eml"           "junk"   "Action fund"
-run_test "$TEST_DIR/political-examples/election-year-pattern.eml"        "junk"   "Election year"
+run_test "$TEST_DIR/political-examples/actionfund-pattern.eml"           "spam"   "Action fund"
+run_test "$TEST_DIR/political-examples/election-year-pattern.eml"        "spam"   "Election year"
 run_test "$TEST_DIR/political-examples/dccc-status-announcement.eml"     "reject" "DCCC status announcement"
 run_test "$TEST_DIR/political-examples/fightforreform-abolish-ec.eml"    "reject" "Fight For Reform"
 run_test "$TEST_DIR/political-examples/giffords-postal-service.eml"      "reject" "Giffords"
@@ -78,6 +87,42 @@ run_test "$TEST_DIR/political-examples/grahamplatner-bernie.eml"         "reject
 run_test "$TEST_DIR/political-examples/teamwarner-donation.eml"          "reject" "Team Warner"
 run_test "$TEST_DIR/political-examples/shaheen-durham-event.eml"         "reject" "Stefany Shaheen"
 run_test "$TEST_DIR/political-examples/beriont-signs.eml"                "reject" "Carleigh Beriont"
+
+echo "==> Enforcement level tests"
+sed -i 's/set "enforcement_level" "[0-9]*";/set "enforcement_level" "1";/' "$TMPFILE"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/ngpvan-email.eml"      "reject" "Level 1 retains high-confidence rejects"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "none"   "Level 1 disables shared-platform matches"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"       "none"   "Level 1 disables Tier 2"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "none"   "Level 1 disables Tier 3"
+
+sed -i 's/set "enforcement_level" "[0-9]*";/set "enforcement_level" "2";/' "$TMPFILE"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "spam" "Level 2 enables shared-platform matches"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"       "spam" "Level 2 enables Tier 2"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "none" "Level 2 disables Tier 3"
+
+sed -i 's/set "enforcement_level" "[0-9]*";/set "enforcement_level" "3";/' "$TMPFILE"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "spam"   "Level 3 enables Tier 3"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive-local.eml"    "none"   "Tier 3 does not match sender local part"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive-priority.eml" "reject" "High-confidence rule takes priority over Tier 3"
+
+echo "==> Reject level tests"
+sed -i 's/set "reject_level" "[0-9]*";/set "reject_level" "0";/' "$TMPFILE"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/ngpvan-email.eml"      "spam" "Reject level 0 files Tier 1"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "spam" "Reject level 0 files shared platforms"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"       "spam" "Reject level 0 files Tier 2"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "spam" "Reject level 0 files Tier 3"
+run_test "$TEST_DIR/false-positives/business-support.eml"                         "none" "Reject level 0 leaves nonmatches alone"
+
+sed -i 's/set "reject_level" "[0-9]*";/set "reject_level" "2";/' "$TMPFILE"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/ngpvan-email.eml"      "reject" "Reject level 2 rejects Tier 1"
+run_test "$TEST_DIR/pattern-matching/platform-fingerprints/everyaction-email.eml" "reject" "Reject level 2 rejects shared platforms"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/election-year.eml"       "reject" "Reject level 2 rejects Tier 2"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "spam"   "Reject level 2 files Tier 3"
+
+sed -i 's/set "reject_level" "[0-9]*";/set "reject_level" "3";/' "$TMPFILE"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "reject" "Reject level 3 rejects Tier 3"
+sed -i 's/set "enforcement_level" "[0-9]*";/set "enforcement_level" "1";/' "$TMPFILE"
+run_test "$TEST_DIR/pattern-matching/heuristic-patterns/aggressive.eml"          "none"   "Reject level does not enable disabled tiers"
 
 TOTAL=$((PASS+FAIL))
 echo ""
